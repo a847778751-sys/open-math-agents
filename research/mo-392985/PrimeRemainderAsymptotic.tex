@@ -1,0 +1,124 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\title{An asymptotic for prime remainder descents}
+\date{}
+
+\begin{document}
+\maketitle
+
+Let \(p_i\) be the \(i\)-th prime, \(q\) a fixed prime, and \(N=\pi(x)\).
+Following \href{https://mathoverflow.net/questions/392985/}{Andrej Leško's
+MathOverflow question}, put
+\[
+T(x,q)=
+\sum_{i=1}^{N}\sum_{j\geq 1}
+\mathbf 1_{\{(p_{i+1}-1)\bmod q^j<(p_i-1)\bmod q^j\}}.
+\]
+The sum includes the pair that starts at the last prime at most \(x\).
+
+\begin{theorem}
+As \(x\to\infty\), one has
+\[
+T(x,q)=
+\tfrac12\pi(x)\log_q\log x+
+O_q\!\left(\pi(x)(\log\log x)^{3/4}\right).
+\]
+In particular,
+\(T(x,q)\sim x\log\log x/(2\log q\log x)\).
+\end{theorem}
+
+\begin{proof}
+Write \(g_i=p_{i+1}-p_i\) and let \(s_q(n)\) be the sum of the
+base-\(q\) digits of \(n\). For \(0\leq a\leq b\) and an integer
+\(d\geq 1\), the difference
+\[
+\left\lfloor\frac b d\right\rfloor
+-\left\lfloor\frac a d\right\rfloor
+-\left\lfloor\frac{b-a}{d}\right\rfloor
+\]
+equals \(1\) precisely when \(b\bmod d<a\bmod d\), and equals \(0\)
+otherwise. This follows by adding the two remainders of \(a\) and \(b-a\).
+Summing with \(d=q^j\), use
+\((q-1)\sum_{j\geq 1}\lfloor n/q^j\rfloor=n-s_q(n)\), which follows by
+expanding \(n\) in base \(q\). Summing next over \(i\) telescopes the
+endpoint terms and yields
+\begin{equation}\label{eq:carry}
+(q-1)T(x,q)=1+\sum_{i=1}^{N}s_q(g_i)-s_q(p_{N+1}-1).
+\end{equation}
+Bertrand's postulate gives \(p_{N+1}\leq 2x\) for \(x\geq 2\), by
+applying it at \(\lfloor x\rfloor\). Thus the last term in
+\eqref{eq:carry} is \(O_q(\log x)\), and
+\(\sum_{i=1}^{N}g_i=p_{N+1}-2\leq 2x\).
+
+Let \(X=\log x\), \(U=\log X\), \(H=XU^{1/4}\), and
+\(L=\lceil\log_q(H+1)\rceil\). For \(x\) sufficiently large,
+\(H<x\), \(q^L>H\), \(q^L=O_q(H)\), \(L=O_q(U)\), and
+\[
+L=\log_q X+O_q(\log U).
+\]
+Put \(\mu=(q-1)/2\). The integers \(0\leq d<q^L\) are in bijection
+with the length-\(L\) base-\(q\) words, including leading zeroes.
+A uniform such word has independent digits of mean \(\mu\) and
+variance \((q^2-1)/12\). Hence
+\begin{equation}\label{eq:variance}
+\sum_{0\leq d<q^L}(s_q(d)-\mu L)^2=q^L L(q^2-1)/12.
+\end{equation}
+
+Let \(M_x(d)=\#\{1\leq i\leq N:g_i=d\}\). Each occurrence gives a
+distinct prime pair \((p_i,p_i+d)\) starting at a prime at most \(x\).
+For even \(1\leq d\leq H\), the uniform upper-bound sieve gives
+\[
+M_x(d)\ll \frac{x}{X^2}\mathfrak{S}(\{0,d\})
+\ll \frac{x}{X^2}\left(\frac{d}{\varphi(d)}\right)^2.
+\]
+The first inequality is Lichtman and Teräväinen's Lemma 2.3 and the
+second is their Lemma 2.4. Their Lemma 2.5 with \(r=1\), \(k=4\),
+and the linear function \(d\mapsto d\) also gives
+\[
+\sum_{1\leq d\leq H}\left(\frac{d}{\varphi(d)}\right)^4\ll H.
+\]
+See \href{https://doi.org/10.1017/fms.2022.54}{On the
+Hardy--Littlewood--Chowla conjecture on average, \S\,2.2}.
+The only odd consecutive prime gap is \(g_1=1\), which contributes
+\(O_q(L)\) to the next bound. Cauchy--Schwarz and \eqref{eq:variance}
+then give
+\[
+\begin{aligned}
+\sum_{\substack{i\leq N\\g_i\leq H}} |s_q(g_i)-\mu L|
+&\ll_q L+\frac{x}{X^2}\sqrt{Hq^L L} \\
+&\ll_q \frac{x}{X}U^{3/4}.
+\end{aligned}
+\]
+
+If \(g_i>H\), then \(\log(g_i/H)\leq g_i/H\), so
+\[
+s_q(g_i)\leq (q-1)(1+\log_q g_i)
+\ll_q U+g_i/H.
+\]
+There are at most \(2x/H\) such indices, and their gaps sum to at most
+\(2x\). Since \(\mu L=O_q(U)\), this proves
+\[
+\sum_{\substack{i\leq N\\g_i>H}} |s_q(g_i)-\mu L|
+\ll_q \frac{xU}{H}=\frac{x}{X}U^{3/4}.
+\]
+The prime number theorem gives \(N\sim x/X\). Combining the two
+bounds and replacing \(L\) by \(\log_q X\) therefore gives
+\[
+\sum_{i=1}^{N}s_q(g_i)
+=\mu N\log_q X+O_q(NU^{3/4}),
+\]
+as \(\log U=O(U^{3/4})\). Substitute into \eqref{eq:carry}
+and use \(\log x=o(NU^{3/4})\).
+\end{proof}
+
+The prime-gap digit distribution also appears in
+\href{https://github.com/CaptainSude/normality-of-prime-gap-constant/releases/tag/v1.0.0}
+{Normality of prime-gap constants}, which studies normality of the digit
+concatenation. The accompanying \texttt{PrimeRemainderDescents.lean}
+checks the finite carry identity, stability under increasing the
+cutoff, and explicit finite bounds. The asymptotic above also uses the
+classical sieve and prime number theorem.
+
+\end{document}
