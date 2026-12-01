@@ -8,7 +8,7 @@
 \begin{document}
 \maketitle
 
-Let \(p_i\) be the \(i\)-th prime, \(q\) a fixed prime, and \(N=\pi(x)\).
+Let \(p_i\) be the \(i\)-th prime, \(q\) a fixed integer at least two, and \(N=\pi(x)\).
 Following \href{https://mathoverflow.net/questions/392985/}{Andrej Leško's
 MathOverflow question}, put
 \[
@@ -17,6 +17,7 @@ T(x,q)=
 \mathbf 1_{\{(p_{i+1}-1)\bmod q^j<(p_i-1)\bmod q^j\}}.
 \]
 The sum includes the pair that starts at the last prime at most \(x\).
+The original question takes \(q\) prime.
 
 \begin{theorem}
 As \(x\to\infty\), one has
@@ -116,9 +117,9 @@ and use \(\log x=o(NU^{3/4})\).
 The prime-gap digit distribution also appears in
 \href{https://github.com/CaptainSude/normality-of-prime-gap-constant/releases/tag/v1.0.0}
 {Normality of prime-gap constants}, which studies normality of the digit
-concatenation. The accompanying \texttt{PrimeRemainderDescents.lean}
-checks the finite carry identity, stability under increasing the
-cutoff, and explicit finite bounds. The asymptotic above also uses the
-classical sieve and prime number theorem.
+concatenation. The accompanying Lean sources check the finite carry identity for every
+base at least two, stability under increasing the cutoff, and finite digit
+and totient moment bounds. The asymptotic above also uses the classical
+sieve and prime number theorem.
 
 \end{document}

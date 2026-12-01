@@ -6,8 +6,7 @@ import Mathlib
 MathOverflow 392985 asks about decreases of `(p_i - 1) mod q^m` as `i` increases.
 We count decreases at finitely many digit positions. The upper bound separates
 small powers of `q` from the remaining powers, where quotient differences
-telescope. When `q` is prime, the digit-sum form of Legendre's formula gives
-an exact identity and a corresponding lower bound.
+telescope. The digit-sum identity gives an exact count in every base at least two.
 
 https://mathoverflow.net/questions/392985
 -/
@@ -169,33 +168,49 @@ private lemma division_carry {a b d : ℕ} (hab : a ≤ b) (hd : 0 < d) :
     rw [he] at hdiv
     omega
 
-private lemma digit_balance_step {q a b L : ℕ} (hq : q.Prime) (hab : a ≤ b)
+private lemma floor_sum_digit_balance {q x L : ℕ} (hq : 2 ≤ q) (hL : Nat.log q x ≤ L) :
+    (q - 1) * (∑ j ∈ Ico 1 (L + 1), x / q ^ j) + (q.digits x).sum = x := by
+  have shorten (m : ℕ) (hm : Nat.log q x ≤ m) :
+      (∑ i ∈ range (Nat.log q x), x / q ^ (i + 1)) = ∑ i ∈ range m, x / q ^ (i + 1) := by
+    apply sum_subset (range_mono hm)
+    intro i _ hi
+    have hle : Nat.log q x ≤ i := by simpa only [mem_range, not_lt] using hi
+    apply Nat.div_eq_of_lt
+    exact (Nat.lt_pow_succ_log_self (by omega : 1 < q) x).trans_le
+      (Nat.pow_le_pow_right (by omega : 0 < q) (by omega))
+  have heq : (∑ j ∈ Ico 1 (L + 1), x / q ^ j) =
+      ∑ i ∈ range (Nat.log q x).succ, x / q ^ i.succ := by
+    rw [sum_Ico_eq_sum_range, show L + 1 - 1 = L by omega]
+    simpa only [Nat.add_comm 1, Nat.succ_eq_add_one] using
+      (shorten L hL).symm.trans (shorten (Nat.log q x).succ (by omega))
+  rw [heq, Nat.sub_one_mul_sum_log_div_pow_eq_sub_sum_digits]
+  have hsum := Nat.sum_le_ofDigits (q.digits x) (by omega : 1 ≤ q)
+  rw [Nat.ofDigits_digits] at hsum
+  exact Nat.sub_add_cancel hsum
+
+private lemma digit_balance_step {q a b L : ℕ} (hq : 2 ≤ q) (hab : a ≤ b)
     (hcut : Nat.log q b < L + 1) :
     (q - 1) * (∑ j ∈ Ico 1 (L + 1), if b % q ^ j < a % q ^ j then 1 else 0) +
       (q.digits b).sum = (q.digits a).sum + (q.digits (b - a)).sum := by
-  have hbsub : b - a ≤ b := Nat.sub_le _ _
-  have hval : (∑ j ∈ Ico 1 (L + 1), if b % q ^ j < a % q ^ j then 1 else 0) +
-      a.factorial.factorization q + (b - a).factorial.factorization q =
-      b.factorial.factorization q := by
-    rw [Nat.factorization_factorial hq ((Nat.log_mono_right hab).trans_lt hcut),
-      Nat.factorization_factorial hq ((Nat.log_mono_right hbsub).trans_lt hcut),
-      Nat.factorization_factorial hq hcut, ← sum_add_distrib, ← sum_add_distrib]
-    exact sum_congr rfl (fun j _ => division_carry hab (pow_pos hq.pos _))
-  have hleg (x : ℕ) : (q - 1) * x.factorial.factorization q + (q.digits x).sum = x := by
-    rw [Nat.sub_one_mul_factorization_factorial hq]
-    have hsum := Nat.sum_le_ofDigits (q.digits x) hq.one_lt.le
-    rw [Nat.ofDigits_digits] at hsum
-    exact Nat.sub_add_cancel hsum
-  have ha := hleg a
-  have hb := hleg b
-  have hc := hleg (b - a)
-  have hm := congrArg (fun t : ℕ => (q - 1) * t) hval
+  let sums := fun x : ℕ => ∑ j ∈ Ico 1 (L + 1), x / q ^ j
+  have hbal : (∑ j ∈ Ico 1 (L + 1), if b % q ^ j < a % q ^ j then 1 else 0) +
+      sums a + sums (b - a) = sums b := by
+    unfold sums
+    rw [← sum_add_distrib, ← sum_add_distrib]
+    exact sum_congr rfl (fun j _ => division_carry hab (pow_pos (by omega) _))
+  have hLb : Nat.log q b ≤ L := by omega
+  have ha : (q - 1) * sums a + (q.digits a).sum = a :=
+    floor_sum_digit_balance hq ((Nat.log_mono_right hab).trans hLb)
+  have hb : (q - 1) * sums b + (q.digits b).sum = b := floor_sum_digit_balance hq hLb
+  have hc : (q - 1) * sums (b - a) + (q.digits (b - a)).sum = b - a :=
+    floor_sum_digit_balance hq ((Nat.log_mono_right (Nat.sub_le b a)).trans hLb)
+  have hm := congrArg (fun t : ℕ => (q - 1) * t) hbal
   simp only [Nat.mul_add] at hm
   omega
 
 /-- The cumulative descent count is determined by the digit sums of the gaps
-and the digit sums of the two endpoints. `L` includes all possible carries. -/
-theorem digit_sum_identity {a : ℕ → ℕ} (ha : Monotone a) {q : ℕ} (hq : q.Prime)
+and the digit sums of the two endpoints, in any base at least two. -/
+theorem digit_sum_identity_of_two_le {a : ℕ → ℕ} (ha : Monotone a) {q : ℕ} (hq : 2 ≤ q)
     (n L : ℕ) (hcut : Nat.log q (a n) < L + 1) :
     (q - 1) * total a q n L + (q.digits (a n)).sum =
       (q.digits (a 0)).sum + ∑ i ∈ range n, (q.digits (a (i + 1) - a i)).sum := by
@@ -208,15 +223,26 @@ theorem digit_sum_identity {a : ℕ → ℕ} (ha : Monotone a) {q : ℕ} (hq : q
     simp only [total, Nat.succ_eq_add_one] at *
     omega
 
+/-- The base-prime specialization of the digit-sum identity. -/
+theorem digit_sum_identity {a : ℕ → ℕ} (ha : Monotone a) {q : ℕ} (hq : q.Prime)
+    (n L : ℕ) (hcut : Nat.log q (a n) < L + 1) :
+    (q - 1) * total a q n L + (q.digits (a n)).sum =
+      (q.digits (a 0)).sum + ∑ i ∈ range n, (q.digits (a (i + 1) - a i)).sum :=
+  digit_sum_identity_of_two_le ha hq.two_le n L hcut
+
 /-- All cutoffs large enough to include the possible carries give the same count. -/
-theorem cutoff_stable {a : ℕ → ℕ} (ha : Monotone a) {q n L M : ℕ} (hq : q.Prime)
+theorem cutoff_stable_of_two_le {a : ℕ → ℕ} (ha : Monotone a) {q n L M : ℕ} (hq : 2 ≤ q)
     (hL : Nat.log q (a n) < L + 1) (hM : Nat.log q (a n) < M + 1) :
     total a q n L = total a q n M := by
-  have hLsum := digit_sum_identity ha hq n L hL
-  have hMsum := digit_sum_identity ha hq n M hM
-  have hq₂ := hq.two_le
+  have hLsum := digit_sum_identity_of_two_le ha hq n L hL
+  have hMsum := digit_sum_identity_of_two_le ha hq n M hM
   apply Nat.eq_of_mul_eq_mul_left (by omega : 0 < q - 1)
   omega
+
+/-- The base-prime specialization of cutoff stability. -/
+theorem cutoff_stable {a : ℕ → ℕ} (ha : Monotone a) {q n L M : ℕ} (hq : q.Prime)
+    (hL : Nat.log q (a n) < L + 1) (hM : Nat.log q (a n) < M + 1) :
+    total a q n L = total a q n M := cutoff_stable_of_two_le ha hq.two_le hL hM
 
 private lemma digit_sum_positive (q : ℕ) {x : ℕ} (hx : 0 < x) : 1 ≤ (q.digits x).sum := by
   let h : q.digits x ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hx.ne'
