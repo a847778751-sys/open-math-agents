@@ -1,0 +1,18 @@
+Third-party source attributions
+
+PrimePairSetup.lean adapts cm_beta's accepted proof of
+PrimePairSieve.polynomial_sieve_bound in the Apache-2.0 Formalpedia
+export at commit 22c157a4124cae346929f3f8ef86a31c3c0e63f2.
+The file was renamed and the duplicate top-level solution wrapper and
+axiom-printing command were removed.
+https://prove2.me/submissions/dba95c0e-9ed4-453b-ac69-f6a95c60ca99
+https://github.com/prove2me/formalpedia/blob/22c157a4124cae346929f3f8ef86a31c3c0e63f2/envs/0df444a/Solutions/hex_db/hex_9f/Sol_PrimePairSieve_polynomial_sieve_bound.lean
+
+AuxResults.lean, Basic.lean, and Selberg.lean under the
+PrimeNumberTheoremAnd/Mathlib/NumberTheory/Sieve directory are unmodified
+Apache-2.0 sources from the PrimeNumberTheoremAnd project at commit
+55270df807213fc3584523d09e0311d7dc073ff5. Copyright and author notices
+are retained in the source files.
+https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/tree/55270df807213fc3584523d09e0311d7dc073ff5/PrimeNumberTheoremAnd/Mathlib/NumberTheory/Sieve
+
+The Apache License version 2.0 is included in LICENSE.

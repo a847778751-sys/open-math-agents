@@ -1,0 +1,10 @@
+Use Elan to select the Lean version pinned in lean-toolchain.
+From this directory, run:
+
+    lake exe cache get
+    lake build
+
+The first command retrieves precompiled Mathlib files. The build checks
+PrimeRemainderDescents.fractional_prime_descents_tendsto in
+PrimeRemainderSolution.lean. PrimeRemainderAsymptotic.tex gives the
+mathematical proof and citations.

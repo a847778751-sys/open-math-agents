@@ -8,16 +8,17 @@
 \begin{document}
 \maketitle
 
-Let \(p_i\) be the \(i\)-th prime, \(q\) a fixed integer at least two, and \(N=\pi(x)\).
-Following \href{https://mathoverflow.net/questions/392985/}{Andrej Leško's
-MathOverflow question}, put
+Let \(p_i\) be the \(i\)-th prime, \(q\geq 2\) a fixed integer, and
+\(N=\pi(x)\). Following
+\href{https://mathoverflow.net/questions/392985/}{Andrej Leško's
+MathOverflow question}, define
 \[
 T(x,q)=
 \sum_{i=1}^{N}\sum_{j\geq 1}
 \mathbf 1_{\{(p_{i+1}-1)\bmod q^j<(p_i-1)\bmod q^j\}}.
 \]
 The sum includes the pair that starts at the last prime at most \(x\).
-The original question takes \(q\) prime.
+The question assumes that \(q\) is prime.
 
 \begin{theorem}
 As \(x\to\infty\), one has
@@ -117,9 +118,10 @@ and use \(\log x=o(NU^{3/4})\).
 The prime-gap digit distribution also appears in
 \href{https://github.com/CaptainSude/normality-of-prime-gap-constant/releases/tag/v1.0.0}
 {Normality of prime-gap constants}, which studies normality of the digit
-concatenation. The accompanying Lean sources check the finite carry identity for every
-base at least two, stability under increasing the cutoff, and finite digit
-and totient moment bounds. The asymptotic above also uses the classical
-sieve and prime number theorem.
+concatenation. The Lean development proves the finite carry identity,
+cutoff stability, the exact padded-digit variance, and the required uniform
+prime-pair upper bound. Its final theorem gives the normalized limit for the
+fractional-part formulation with real cutoffs. The displayed equivalent with
+denominator \(2\log q\log x\) also uses the classical prime number theorem.
 
 \end{document}
