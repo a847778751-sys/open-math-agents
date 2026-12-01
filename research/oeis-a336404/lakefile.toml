@@ -1,0 +1,21 @@
+name = "a336404_density"
+defaultTargets = ["A336404Audit"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "PrimeNumberTheoremAnd"
+git = "https://github.com/AlexKontorovich/PrimeNumberTheoremAnd.git"
+rev = "55270df807213fc3584523d09e0311d7dc073ff5"
+
+[[lean_lib]]
+name = "A336404Audit"
+roots = [
+  "A336404Audit",
+  "A336404Density",
+  "PrimeGapLogCube",
+  "OMAStatements.S_oeis_a336404",
+  "OMAReductions.R_oeis_a336404_R1"
+]
