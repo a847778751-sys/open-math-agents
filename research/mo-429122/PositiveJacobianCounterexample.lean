@@ -679,12 +679,12 @@ private theorem contDiff_counterexample : ContDiff ℝ 1 counterexample :=
     ((contDiff_fst.prodMk (contDiff_boundedPlaneMap.comp contDiff_snd)).comp splitInput.contDiff)
 
 /-- Jacobian in the standard coordinate basis. -/
-noncomputable def jacobian (f : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (x : Fin 3 → ℝ) :
-    Matrix (Fin 3) (Fin 3) ℝ :=
+noncomputable def jacobian {n : ℕ} (f : (Fin n → ℝ) → (Fin n → ℝ)) (x : Fin n → ℝ) :
+    Matrix (Fin n) (Fin n) ℝ :=
   fun i j ↦ fderiv ℝ f x (Pi.single j 1) i
 
-private theorem jacobian_toMatrix (f : Three → Three) (x : Three) :
-    jacobian f x = LinearMap.toMatrix (Pi.basisFun ℝ (Fin 3)) (Pi.basisFun ℝ (Fin 3))
+theorem jacobian_toMatrix {n : ℕ} (f : (Fin n → ℝ) → (Fin n → ℝ)) (x : Fin n → ℝ) :
+    jacobian f x = LinearMap.toMatrix (Pi.basisFun ℝ (Fin n)) (Pi.basisFun ℝ (Fin n))
       (fderiv ℝ f x).toLinearMap := by
   ext i j
   simp [jacobian]
@@ -735,5 +735,180 @@ theorem exists_positive_jacobian_noninjective :
       (∀ x, (jacobian f x).det ≠ 0) ∧ ¬Function.Injective f :=
   ⟨counterexample, contDiff_counterexample, counterexample_surjective, counterexample_jacobian_pos,
     counterexample_det_ne_zero, counterexample_noninjective⟩
+
+open scoped BigOperators
+
+private abbrev Space (n : ℕ) := Fin n → ℝ
+
+private noncomputable def initLinear {n : ℕ} : Space (n + 1) →L[ℝ] Space n :=
+  ContinuousLinearMap.pi (fun i => ContinuousLinearMap.proj i.castSucc)
+
+@[simp] private theorem initLinear_apply {n : ℕ} (x : Space (n + 1)) (i : Fin n) :
+    initLinear x i = x i.castSucc := rfl
+
+private noncomputable def snocLinear {n : ℕ} : (ℝ × Space n) →L[ℝ] Space (n + 1) :=
+  ContinuousLinearMap.pi (Fin.lastCases (ContinuousLinearMap.fst ℝ ℝ (Space n))
+    (fun i => (ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd ℝ ℝ (Space n))))
+
+@[simp] private theorem snocLinear_apply {n : ℕ} (x : ℝ × Space n) :
+    snocLinear x = Fin.snoc x.2 x.1 := by
+  funext i
+  refine Fin.lastCases ?_ (fun j => ?_) i
+  · simp [snocLinear]
+  · simp [snocLinear]
+
+private noncomputable def appendMap {n : ℕ} (f : Space n → Space n) (x : Space (n + 1)) :
+    Space (n + 1) := snocLinear (x (Fin.last n), f (initLinear x))
+
+private noncomputable def appendLinear {n : ℕ} (A : Space n →L[ℝ] Space n) :
+    Space (n + 1) →L[ℝ] Space (n + 1) :=
+  snocLinear.comp ((ContinuousLinearMap.proj (Fin.last n)).prod (A.comp initLinear))
+
+@[simp] private theorem appendLinear_apply {n : ℕ} (A : Space n →L[ℝ] Space n)
+    (x : Space (n + 1)) : appendLinear A x = Fin.snoc (A (initLinear x)) (x (Fin.last n)) := by
+  simp [appendLinear]
+
+private theorem appendMap_contDiff {n : ℕ} {f : Space n → Space n}
+    (hf : ContDiff ℝ 1 f) : ContDiff ℝ 1 (appendMap f) :=
+  snocLinear.contDiff.comp ((ContinuousLinearMap.proj (Fin.last n)).contDiff.prodMk
+    (hf.comp initLinear.contDiff))
+
+private theorem appendMap_hasFDerivAt {n : ℕ} {f : Space n → Space n}
+    (hf : ContDiff ℝ 1 f) (x : Space (n + 1)) :
+    HasFDerivAt (appendMap f) (appendLinear (fderiv ℝ f (initLinear x))) x := by
+  have hd := (hf.differentiable (by norm_num : (1 : WithTop ℕ∞) ≠ 0) (initLinear x)).hasFDerivAt
+  exact (snocLinear.hasFDerivAt (x := (x (Fin.last n), f (initLinear x)))).comp x
+    (((ContinuousLinearMap.proj (Fin.last n)).hasFDerivAt (x := x)).prodMk
+      (hd.comp x (initLinear.hasFDerivAt (x := x))))
+
+private theorem appendMap_surjective {n : ℕ} {f : Space n → Space n} (hf : Function.Surjective f) :
+    Function.Surjective (appendMap f) := by
+  intro y
+  obtain ⟨x, hx⟩ := hf (initLinear y)
+  refine ⟨Fin.snoc x (y (Fin.last n)), ?_⟩
+  have eq : initLinear (Fin.snoc x (y (Fin.last n))) = x := by ext i; simp
+  rw [appendMap, snocLinear_apply, Fin.snoc_last, eq, hx]
+  exact Fin.snoc_init_self y
+
+private theorem appendMap_noninjective {n : ℕ} {f : Space n → Space n} (hf : ¬ Function.Injective f) :
+    ¬ Function.Injective (appendMap f) := by
+  intro h
+  apply hf
+  intro x y eq
+  have hx : initLinear (Fin.snoc x (0 : ℝ)) = x := by ext i; simp
+  have hy : initLinear (Fin.snoc y (0 : ℝ)) = y := by ext i; simp
+  have hxy : Fin.snoc x (0 : ℝ) = Fin.snoc y (0 : ℝ) := h (by simp [appendMap, hx, hy, eq])
+  exact hx.symm.trans ((congrArg initLinear hxy).trans hy)
+
+private theorem appendLinear_injective {n : ℕ} {A : Space n →L[ℝ] Space n}
+    (hA : Function.Injective A) : Function.Injective (appendLinear A) := by
+  intro x y eq
+  have hEq := Fin.snoc_inj.mp (by simpa only [appendLinear_apply] using eq)
+  have hi := hA hEq.1
+  funext i
+  refine Fin.lastCases hEq.2 (fun j => ?_) i
+  have h := congrFun hi j
+  simpa using h
+
+private noncomputable def addCoordinateSum (n : ℕ) : Space n →L[ℝ] Space n :=
+  ContinuousLinearMap.pi (fun i => ContinuousLinearMap.proj i +
+    (∑ j : Fin n, ContinuousLinearMap.proj j))
+
+@[simp] private theorem addCoordinateSum_apply {n : ℕ} (x : Space n) (i : Fin n) :
+    addCoordinateSum n x i = x i + ∑ j : Fin n, x j := by
+  simp [addCoordinateSum]
+
+private theorem addCoordinateSum_injective (n : ℕ) : Function.Injective (addCoordinateSum n) := by
+  intro x y eq
+  have eqSum := congrArg (fun x : Space n => ∑ i, x i) eq
+  have hn : (n : ℝ) + 1 ≠ 0 := by positivity
+  have hx : ∑ i, x i = ∑ i, y i := by
+    apply mul_left_cancel₀ hn
+    simp [Finset.sum_add_distrib, nsmul_eq_mul] at eqSum
+    nlinarith only [eqSum]
+  funext i
+  have he := congrFun eq i
+  simpa [hx] using he
+
+private theorem addCoordinateSum_surjective (n : ℕ) : Function.Surjective (addCoordinateSum n) := by
+  intro y
+  let c := (∑ j : Fin n, y j) / ((n : ℝ) + 1)
+  refine ⟨fun j => y j - c, ?_⟩
+  funext i
+  simp [Finset.sum_sub_distrib, nsmul_eq_mul]
+  have hc : c * ((n : ℝ) + 1) = ∑ j : Fin n, y j := by
+    exact div_mul_cancel₀ _ (by positivity)
+  nlinarith only [hc]
+
+private theorem addCoordinateSum_pos {n : ℕ} {v : Space n} (h : ∀ i, 0 ≤ v i)
+    (hp : ∃ j, 0 < v j) (i : Fin n) : 0 < addCoordinateSum n v i := by
+  obtain ⟨j, hj⟩ := hp
+  have hs := hj.trans_le (Finset.single_le_sum (fun k _ => h k) (Finset.mem_univ j))
+  rw [addCoordinateSum_apply]
+  linarith [h i]
+
+private theorem appendLinear_basis_pos {n : ℕ} {A : Space n →L[ℝ] Space n}
+    (h : ∀ i j, 0 < A (Pi.single j 1) i) (j : Fin (n + 1)) :
+    let v := appendLinear A (Pi.single j 1)
+    (∀ i, 0 ≤ v i) ∧ ∃ i, 0 < v i := by
+  refine Fin.lastCases ?_ (fun k => ?_) j
+  · have hi : initLinear (Pi.single (Fin.last n) (1 : ℝ)) = 0 := by ext i; simp
+    simp only [appendLinear_apply, hi, map_zero, Pi.single_eq_same]
+    refine ⟨fun i => Fin.lastCases (by simp) (fun l => by simp) i, ⟨Fin.last n, by simp⟩⟩
+  · have hi : initLinear (Pi.single k.castSucc (1 : ℝ)) = Pi.single k 1 := by
+      ext i
+      simp [Pi.single_apply]
+    have hz : (Pi.single k.castSucc (1 : ℝ) : Space (n + 1)) (Fin.last n) = 0 := by simp
+    simp only [appendLinear_apply, hi, hz]
+    refine ⟨?_, ⟨k.castSucc, ?_⟩⟩
+    · intro i
+      refine Fin.lastCases ?_ (fun l => ?_) i
+      · simp
+      · simpa only [Fin.snoc_castSucc] using (h l k).le
+    · simpa only [Fin.snoc_castSucc] using h k k
+
+private def HasPositiveExample (n : ℕ) : Prop :=
+  ∃ f : Space n → Space n, ContDiff ℝ 1 f ∧ Function.Surjective f ∧
+    (∀ x i j, 0 < jacobian f x i j) ∧ (∀ x, (jacobian f x).det ≠ 0) ∧ ¬ Function.Injective f
+
+private theorem next_positive_example {n : ℕ} (hn : HasPositiveExample n) :
+    HasPositiveExample (n + 1) := by
+  obtain ⟨f, hf, hs, hp, hd, hi⟩ := hn
+  let g := addCoordinateSum (n + 1) ∘ appendMap f
+  refine ⟨g, (addCoordinateSum (n + 1)).contDiff.comp (appendMap_contDiff hf),
+    (addCoordinateSum_surjective (n + 1)).comp (appendMap_surjective hs), ?_, ?_, ?_⟩
+  · intro x i j
+    have hF := (addCoordinateSum (n + 1)).hasFDerivAt.comp x (appendMap_hasFDerivAt hf x)
+    have H := appendLinear_basis_pos (A := fderiv ℝ f (initLinear x)) (hp (initLinear x)) j
+    change 0 < fderiv ℝ g x (Pi.single j 1) i
+    rw [show fderiv ℝ g x = _ from hF.fderiv]
+    exact addCoordinateSum_pos H.1 H.2 i
+  · intro x
+    have hF := (addCoordinateSum (n + 1)).hasFDerivAt.comp x (appendMap_hasFDerivAt hf x)
+    rw [jacobian_toMatrix, LinearMap.det_toMatrix, show fderiv ℝ g x = _ from hF.fderiv]
+    have hnz := hd (initLinear x)
+    rw [jacobian_toMatrix, LinearMap.det_toMatrix] at hnz
+    have hj : Function.Injective (fderiv ℝ f (initLinear x)) := by
+      apply LinearMap.ker_eq_bot.mp
+      by_contra h
+      exact hnz (LinearMap.det_eq_zero_iff_ker_ne_bot.mpr h)
+    have hinj := (addCoordinateSum_injective (n + 1)).comp (appendLinear_injective hj)
+    intro h
+    exact (LinearMap.det_eq_zero_iff_ker_ne_bot.mp h) (LinearMap.ker_eq_bot.mpr hinj)
+  · intro hg
+    exact appendMap_noninjective hi (fun _ _ h => hg (congrArg (addCoordinateSum (n + 1)) h))
+
+/-- The counterexample exists in every dimension at least three. A lift appends
+one identity coordinate and then adds the coordinate sum to every output. -/
+theorem exists_positive_jacobian_noninjective_of_three_le (n : ℕ) (hn : 3 ≤ n) :
+    ∃ f : (Fin n → ℝ) → (Fin n → ℝ), ContDiff ℝ 1 f ∧
+      Function.Surjective f ∧ (∀ x i j, 0 < jacobian f x i j) ∧
+      (∀ x, (jacobian f x).det ≠ 0) ∧ ¬Function.Injective f := by
+  show HasPositiveExample n
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
+  clear hn
+  induction m with
+  | zero => exact exists_positive_jacobian_noninjective
+  | succ m ih => exact next_positive_example ih
 
 end PositiveJacobianCounterexample

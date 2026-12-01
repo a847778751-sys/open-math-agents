@@ -1,0 +1,7 @@
+Run these commands with the Lean version pinned in lean-toolchain.
+
+    lake exe cache get
+    lake build
+
+The main theorem is FiniteJacobianClassification.bijectivity_implication_iff.
+The two supporting files give the plane theorem and the higher-dimensional counterexamples.
